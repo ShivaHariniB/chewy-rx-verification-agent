@@ -1,0 +1,1789 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chewy Rx Verification Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* One screen, split: queue left, agent right. Built for a projector — nothing below the fold that matters.
+   Palette: Chewy-family blue on cool greys; semantic colours kept off the brand blue. */
+      :root {
+        --bg: #f2f5f9;
+        --surface: #ffffff;
+        --surface-2: #eaeff6;
+        --surface-3: #dde4ee;
+        --rail: #0d2a63;
+        --ink: #121a26;
+        --ink-2: #525f70;
+        --ink-3: #7b8695;
+        --line: #d3dbe6;
+        --accent: #1c49c2;
+        --accent-ink: #143a9b;
+        --accent-soft: #e6ecfb;
+        --ok: #16764a;
+        --ok-soft: #e1f2e9;
+        --warn: #8a5c05;
+        --warn-soft: #fbeed5;
+        --crit: #a8312a;
+        --crit-soft: #fbe5e2;
+        --idle: #6b7480;
+        --idle-soft: #e6eaf0;
+        --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+        --disp: "Archivo", system-ui, sans-serif;
+        --body: "IBM Plex Sans", system-ui, sans-serif;
+        --r: 9px;
+        --shadow:
+          0 1px 2px rgba(18, 26, 38, 0.05), 0 3px 12px rgba(18, 26, 38, 0.05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0e131a;
+          --surface: #161d26;
+          --surface-2: #1e2630;
+          --surface-3: #28323e;
+          --rail: #0a1830;
+          --ink: #e7edf4;
+          --ink-2: #a1adbb;
+          --ink-3: #7b8695;
+          --line: #2a3440;
+          --accent: #6f9bf0;
+          --accent-ink: #a9c4f6;
+          --accent-soft: #18253d;
+          --ok: #5bbf8c;
+          --ok-soft: #132a20;
+          --warn: #d6a243;
+          --warn-soft: #2d2311;
+          --crit: #e8817a;
+          --crit-soft: #321c19;
+          --idle: #8b95a1;
+          --idle-soft: #1f2832;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0e131a;
+        --surface: #161d26;
+        --surface-2: #1e2630;
+        --surface-3: #28323e;
+        --rail: #0a1830;
+        --ink: #e7edf4;
+        --ink-2: #a1adbb;
+        --ink-3: #7b8695;
+        --line: #2a3440;
+        --accent: #6f9bf0;
+        --accent-ink: #a9c4f6;
+        --accent-soft: #18253d;
+        --ok: #5bbf8c;
+        --ok-soft: #132a20;
+        --warn: #d6a243;
+        --warn-soft: #2d2311;
+        --crit: #e8817a;
+        --crit-soft: #321c19;
+        --idle: #8b95a1;
+        --idle-soft: #1f2832;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--body);
+        font-size: 14.5px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--disp);
+        margin: 0;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      button {
+        font: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      .bar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        padding: 11px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .bar .glyph {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        background: var(--rail);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .bar .glyph svg {
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: #8fb4ff;
+        stroke-width: 1.8;
+      }
+      .bar .nm {
+        font-family: var(--disp);
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .bar .nm span {
+        display: block;
+        font-family: var(--body);
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--ink-3);
+      }
+      .bar .crumb {
+        font-size: 12px;
+        color: var(--ink-3);
+        border-left: 1px solid var(--line);
+        padding-left: 12px;
+        margin-left: 2px;
+      }
+      .bar .sp {
+        flex: 1;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--warn-soft);
+        color: var(--warn);
+        border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .badge::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--warn);
+        flex: none;
+      }
+    </style>
+
+    <header class="bar">
+      <span class="glyph" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path d="M5 8h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" />
+          <path d="M9 8V5a3 3 0 0 1 6 0v3" />
+          <path d="M12 12v5M9.5 14.5h5" /></svg
+      ></span>
+      <span class="nm">Chewy Pharmacy<span>Operations Console</span></span>
+      <span class="crumb">Fulfilment &rsaquo; Verifications</span>
+      <span class="sp"></span>
+      <span class="badge">Student prototype &middot; mock data</span>
+    </header>
+
+    <style>
+      .split {
+        display: grid;
+        grid-template-columns: minmax(330px, 38%) 1fr;
+        gap: 16px;
+        padding: 16px 20px 40px;
+        align-items: start;
+        max-width: 1500px;
+        margin: 0 auto;
+      }
+      @media (max-width: 900px) {
+        .split {
+          grid-template-columns: 1fr;
+        }
+      }
+      .pane {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .pane > h2 {
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface-2);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ink-2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .pane > h2 .n {
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+        background: var(--surface-3);
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-size: 11px;
+        color: var(--ink-2);
+      }
+      .intro {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        font-size: 12.5px;
+        color: var(--ink-2);
+      }
+      .ord {
+        display: flex;
+        gap: 11px;
+        align-items: flex-start;
+        width: 100%;
+        text-align: left;
+        appearance: none;
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        padding: 11px 14px;
+        cursor: pointer;
+      }
+      .ord .av {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex: none;
+        margin-top: 2px;
+        border: 1px solid var(--line);
+        background: var(--surface-3);
+      }
+      .ord .main {
+        flex: 1;
+        min-width: 0;
+      }
+      .ord:last-child {
+        border-bottom: 0;
+      }
+      .ord:hover {
+        background: var(--accent-soft);
+      }
+      .ord[aria-current="true"] {
+        background: var(--accent-soft);
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      .ord .r1 {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .ord .id {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--accent-ink);
+        font-weight: 500;
+      }
+      .ord .age {
+        margin-left: auto;
+        font-size: 11.5px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .ord .r2 {
+        font-weight: 600;
+        font-size: 13.5px;
+        margin-top: 3px;
+      }
+      .ord .r3 {
+        font-size: 12px;
+        color: var(--ink-2);
+        margin-top: 1px;
+      }
+      .ord .r4 {
+        margin-top: 6px;
+      }
+      .chip {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .c-idle {
+        background: var(--idle-soft);
+        color: var(--idle);
+      }
+      .c-ok {
+        background: var(--ok-soft);
+        color: var(--ok);
+      }
+      .c-warn {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+      .c-crit {
+        background: var(--crit-soft);
+        color: var(--crit);
+      }
+      .c-info {
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+      }
+    </style>
+
+    <div class="split">
+      <section class="pane" id="queue-pane">
+        <h2>Verification queue <span class="n" id="qn">5</span></h2>
+        <div class="intro">
+          Orders that cannot ship until a veterinarian authorizes the
+          prescription. Pick one to watch the agent work it.
+        </div>
+        <div id="qlist"></div>
+      </section>
+
+      <style>
+        .agent {
+          min-height: 420px;
+        }
+        .ahead {
+          padding: 13px 15px;
+          border-bottom: 1px solid var(--line);
+          display: flex;
+          flex-wrap: wrap;
+          gap: 12px;
+          align-items: flex-start;
+          justify-content: space-between;
+        }
+        .ahead .who {
+          display: flex;
+          gap: 11px;
+          align-items: flex-start;
+        }
+        .ahead .av {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          object-fit: cover;
+          flex: none;
+          margin-top: 1px;
+          border: 1px solid var(--line);
+          background: var(--surface-3);
+        }
+        .ahead h3 {
+          font-size: 15px;
+          font-weight: 600;
+        }
+        .ahead .sub {
+          font-size: 12.5px;
+          color: var(--ink-2);
+          margin-top: 2px;
+        }
+        .btn {
+          appearance: none;
+          border: 1px solid var(--accent);
+          background: var(--accent);
+          color: #fff;
+          padding: 7px 16px;
+          border-radius: 7px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .btn:hover {
+          background: var(--accent-ink);
+          border-color: var(--accent-ink);
+        }
+        .btn[disabled] {
+          opacity: 0.5;
+          cursor: default;
+        }
+        .btn.ok {
+          background: var(--ok);
+          border-color: var(--ok);
+        }
+        .btn.ok:hover {
+          filter: brightness(0.92);
+        }
+        .btn.no {
+          background: none;
+          border-color: var(--crit);
+          color: var(--crit);
+        }
+        .btn.no:hover {
+          background: var(--crit-soft);
+        }
+        .blank {
+          padding: 70px 24px;
+          text-align: center;
+          color: var(--ink-3);
+          font-size: 13.5px;
+        }
+        .blank b {
+          display: block;
+          font-family: var(--disp);
+          font-size: 15px;
+          color: var(--ink-2);
+          font-weight: 600;
+          margin-bottom: 5px;
+        }
+        .legend {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px 16px;
+          padding: 10px 15px;
+          border-bottom: 1px solid var(--line);
+          background: var(--surface-2);
+          font-size: 11.5px;
+          color: var(--ink-2);
+        }
+        .legend span {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .legend i {
+          width: 11px;
+          height: 11px;
+          border-radius: 3px;
+          display: inline-block;
+          flex: none;
+        }
+        .legend .k-agent {
+          background: var(--surface-3);
+          border: 1px solid var(--line);
+        }
+        .legend .k-rules {
+          background: var(--accent-soft);
+          border: 1px solid var(--accent-soft);
+        }
+        .legend .k-human {
+          background: var(--warn-soft);
+          border: 1px solid var(--warn-soft);
+        }
+        .ent {
+          display: grid;
+          grid-template-columns: 54px 68px 1fr;
+          gap: 10px;
+          padding: 10px 15px;
+          border-bottom: 1px solid var(--line);
+          align-items: start;
+          animation: fade 0.22s ease-out;
+        }
+        @keyframes fade {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+        .ent .ts {
+          font-family: var(--mono);
+          font-size: 11px;
+          color: var(--ink-3);
+          padding-top: 2px;
+        }
+        .ent .ic {
+          min-width: 68px;
+          padding: 3px 0;
+          border-radius: 5px;
+          display: grid;
+          place-items: center;
+          font-size: 10.5px;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+          background: var(--surface-3);
+          color: var(--ink);
+        }
+        .ent[data-k="rule"] .ic {
+          background: var(--accent-soft);
+          color: var(--accent-ink);
+        }
+        .ent[data-k="human"] .ic {
+          background: var(--warn-soft);
+          color: var(--warn);
+        }
+        .ent .hd {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 7px;
+          align-items: baseline;
+        }
+        .ent .ti {
+          font-weight: 600;
+          font-size: 13.5px;
+        }
+        .ent .bd {
+          font-size: 12.5px;
+          color: var(--ink-2);
+          margin-top: 3px;
+        }
+        pre {
+          font-family: var(--mono);
+          font-size: 11.5px;
+          background: var(--surface-2);
+          border: 1px solid var(--line);
+          border-radius: 6px;
+          padding: 9px 11px;
+          margin: 7px 0 0;
+          white-space: pre-wrap;
+          word-break: break-word;
+          color: var(--ink);
+        }
+        .kv {
+          margin: 7px 0 0;
+          font-size: 12px;
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        @media (min-width: 700px) {
+          .kv {
+            grid-template-columns: 1fr 1fr;
+            gap: 0 18px;
+          }
+        }
+        .kv div {
+          display: flex;
+          gap: 7px;
+          padding: 2px 0;
+          border-bottom: 1px dashed var(--line);
+        }
+        .kv dt {
+          color: var(--ink-3);
+          min-width: 112px;
+          flex: none;
+          font-size: 11.5px;
+        }
+        .kv dd {
+          margin: 0;
+          font-variant-numeric: tabular-nums;
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+        .kv dd.null {
+          color: var(--crit);
+          font-style: italic;
+        }
+        ul.find {
+          margin: 7px 0 0;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        ul.find li {
+          list-style: none;
+          display: flex;
+          gap: 7px;
+          font-size: 12.5px;
+          align-items: baseline;
+        }
+        .spin {
+          display: inline-block;
+          width: 10px;
+          height: 10px;
+          border: 2px solid var(--line);
+          border-top-color: var(--accent);
+          border-radius: 50%;
+          animation: sp 0.7s linear infinite;
+          vertical-align: -1px;
+        }
+        @keyframes sp {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+        .fin {
+          padding: 14px 15px;
+          border-top: 2px solid var(--line);
+        }
+        .fin.k-ok {
+          border-top-color: var(--ok);
+        }
+        .fin.k-warn {
+          border-top-color: var(--warn);
+        }
+        .fin.k-crit {
+          border-top-color: var(--crit);
+        }
+        .fin.k-info {
+          border-top-color: var(--accent);
+        }
+        .fin h4 {
+          font-family: var(--disp);
+          font-size: 14.5px;
+          font-weight: 600;
+          margin: 0 0 4px;
+        }
+        .fin p {
+          margin: 0;
+          font-size: 13px;
+          color: var(--ink-2);
+        }
+        .gate {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+          margin-top: 12px;
+          padding-top: 12px;
+          border-top: 1px solid var(--line);
+          align-items: center;
+        }
+        .gate .lbl {
+          font-size: 12.5px;
+          color: var(--ink-2);
+          margin-right: auto;
+        }
+        .done {
+          padding: 10px 12px;
+          border-radius: 6px;
+          font-size: 13px;
+          font-weight: 600;
+          margin-top: 12px;
+        }
+      </style>
+
+      <section class="pane agent" id="agent-pane">
+        <h2>Agent activity</h2>
+        <div class="legend">
+          <span
+            ><i class="k-agent"></i>Agent &mdash; reads, decides, sends</span
+          >
+          <span
+            ><i class="k-rules"></i>Rules &mdash; plain code the agent calls, no
+            AI</span
+          >
+          <span><i class="k-human"></i>Human &mdash; licensed pharmacist</span>
+        </div>
+        <div id="agent-body">
+          <div class="blank">
+            <b>No order selected</b>Pick an order on the left to run the agent.
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var CH = {
+          portal: "Clinic portal",
+          efax: "E-fax",
+          email: "Email",
+          phone: "Phone",
+        };
+
+        // pet photos, embedded so the page still works when it is downloaded and opened offline
+        var AV = {
+          milo: "data:image/jpeg;base64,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",
+          daisy:
+            "data:image/jpeg;base64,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",
+          tucker:
+            "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCACoAKgDASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAABQYAAwQHAgEI/8QAOxAAAgEDAwIEAwYFAgYDAAAAAQIDAAQRBRIhMUEGEyJRYXGBFDKRobHwByNCweEVgjNEUmLR8Rc0kv/EABkBAAMBAQEAAAAAAAAAAAAAAAIDBAEABf/EACMRAAICAgICAwADAAAAAAAAAAABAhEDIRIxE0EEIlEyYXH/2gAMAwEAAhEDEQA/AORyQ75CfUATW1IFRclf9tff+GikLvY8YHUGq08wyEuzBeyqKFKhz2zNe4VXPPbntmg0jNczCJRw5xjvRbUmXKqvpGCcE5+tffDulyXt4JAo3ZCqCcepuB+HJpT2xq6oM208Xhvw6byRN0jNtgjPPmN7n4ClB5bm5vmuJ5Q8krbzk9c89qIa3cyax4ga3tg721nmCLZ02jqfqcmroVjs9sUcZ9YySDuJ+YOBXL6gt8iqwtRKQzpGWBzw2B9etNunwwQwIyCPcmSSgyPmPf5igI0+4yUjaXazYZSu0A/HHX5UzWGg35iV42fOdoRYzj55rP8AQkvwJCOGfOyNWkY+kk4J+R71oMbDCel+MAsMn5H3r5aaFfpgXHG/BwVxu/8ANF102cIHjTzVXkhxkn5HuPzrpTSNjBgW6E6W5YjarABUxwPip64+fSh0dtPeKWMh9RCIrtnrnIz++tOSwG4tHREY4OCd2WXuOTWFtJuoZNzxhVRsjC5BGcY+vT26e1IlNDlBnJdf06ewun3c+ort/X8xWW3vmgs2SJMu4wzHt+80/wDinToWtQYyXlWQPgdGHcg9ffNc6vofsljJhWEjHAyc4Hf65o4z5RoCUOMuRlt0a4uHb/iPnj4mmGx1W6t0tlZw3kvjK8Uv2MotoNyjLv1OOgq43T71BJZycgU27dPoW1StdneNB1v/AFHT0Kti4XBG3qR8qLXGo3VvEJ/MEgd9g2dAMVx/w/rE+nXELk9eoPse5rr9gYrnSHcxBo5QSj4zsb4Ct4pqmc5u7R9e/gvrY7yAxHIFKt9YwCRpVw4ParLF5LDUZ4WIwTw/XJ/QUt67qFzpuos80pMTnIVelJ4uMh3OMo0a7nRy8RmQYAqUY0fVLPVNONtGNpAz6jzUp8fkUqkTy+PbuJzyGQtCV7+w4JryGXD7SfbgdfhmstrIxRSAMjr7V7uJimCD06GtkzIqzFcqZrpYVO5jwaN3tz/o/h+OOEhLiRTGhAydzfeb6Dj60F0tTdakGPHOSSe2av1ec6jqDNjEcK7V6HPuf37Uvqg+wPbzGDAVmAJAOU54NHrJ7i4mHlPtX+rLKrAH4jGPpQLyylxhcsenPOaKLqg02RF6gjADHkfHA4omtaAX9nQtKsbdYY2Z5XxyxkZQtNFl4s0+yRYYQh2feCgkjtiuPat4mN5EkQmZIeCe5PyrRpfjDT9HjIjRpJGGfWPMJP6D86FQb7DeSK6O62finTryXyHYLn+g4P5f2xVV9qlnZvujmVO4WT7pGelcoT+J9lqKva3lpGivnbMEwyk9zS7e+I7tb9re4uGkjJ9LtycGsliNWU6ZN4vhi1yWXTmjkj/rHY4Pv+FNej6lHrE0qBRlTghTjAIzXH9GngS2e4SSOQrxzgggn9n6V0nw7MCy3JKxtJ12+2P0xUOaHEuwT5dgnxCjW15NF5aHYeSw4wcfliuU69BLsd34V3OABx1rrWoltR1W+UgFd4Unr16H49BSB4miLuxZT5aZVQflz+dZglTDzxtMTvL2Rgg5xgf4rRpWlzX16kYIUu2AWNWpatJltrYyBgcde1GrDT5hep5SMyDAIHp/TnvVkp8SJQchih0GSAIipFK7Hqq5Ynuf37U++F7vytPNoYsLnaqkj1ccn8c1h0q1uo7bdNbmKN027FP4c/rW0RwxyiZJCCgA3BRxxx9KVjy26sbkxNIo1qyDSn+RwOd4J/t1pY1qFb7TSpiVnj7g/wBqdrm5cWy7nwW7sQR9OOKUtUhEk3rAQ4PqU/qKt7IXoS9I1max1VVBKAHGCKlYbu2ktda3Bgyls+1SkzpOmh+O2rTPltxFk4GRWa8dm9AOFPJ960BNsWRxk4FeYokUtPcsBEuSfentWITpESVdK0suOLi5GI16kfE1t07R5J7FcqrAjLAH9aCWk0uqa4sjA4yAoH9I9q6XpmlB48bztODjbUuadOkVYYWm2J82kyRv5pB249PavmneHRe6pFJOheMsAfhTRqNsnnBEl8wL37ZqaImy5JBHJ6c81iyOjZYkZ/E/he0R4PLUfZ5sBAoCgfICl3w5p8GnLdS3GmQ6jNazjzbaYkKwHY452k+1dL1O2F7pwikUxunIAXP1OTSvNaZvA6uLe+RdpYrgOvbctVQlzjrslcFCW+hCsLp7TWLqWXSra5hnWRJLd4z5ag/9PcFeMHPasZVnt40bPAIBNOGu2+tmyeOKC2Ebgb2t19RH79qWo7aRbRVbqBuAPXBPT9+9MTk/5IW1FaTss0g3EBzhmG7kDoR2zXUdH1BbHTluZHRGRScEdD2pQ8LW8TqSw9Q+OPf95ozbgXuspaofMRG3uAuAT7V5/wAiNnofGdIcNEhlNrNdXAKl33k/1EkA5/CkfxYCJ1tlQ+ttwI5/D27/ADrpM0v2a1EbkL7qoBwMcYpJaxGs+IndyrQoMd8E46Cp4Li7KJvkqBmnaKFWKSSHen3yOclegH40/eEPD8El0sxVc5yeM4PsKzTGO0gJKqcpkYHHHAx9KZfCl/ELBH2gDJwx659z+NLyScuxkFxVoZjptjbx7HROfvFvah99pdio3xgKW6AH730rxrF1Dc6fIUmIYc8e9JFp4vkh1VLUt5uX2bnbn5ADNdjjK7QMpKtmnXGNrK1vJLsRxgZ5+lK7uWj8uRvWpIwQRx25p98W6dcGzW4hRSvG7gbcfnXPVuPKvMNtCvwYyeh+YGK9OE77PNyRp6AHiewMBhukw6t1IOcH2IqUU8U2q/6QJYDkK2cc9flUpkkpbFRbjoVy8MUYaVwqjgHPWgeo35vZtkQ2wg/j7VLuCTCPI5cn8BUsoPMuFBTcCaxz/AlBp7GjwfpvlXCTuh55yRkYroK7TA5CcEc54oN4fs1jUbCc7e5o/NHstwuVeRuuTUMtuy6LSVAea3XyWYcnsDWa1G0svPtkGiLjam0n6dqxnMb5QHvjFYFYesrgSpHFIruCCylgGz2wRyKx3liqSvKIkVs/eBAJzwOnX2+NYVurpCV3cYySTjHFbrZkYbz5hYDqHP8Af61TilxJckeQMvI54oWkV9mcgY5ywwMUt39q93DJfFAjHCsFXqQOvxroy6cbwZ24UnhWxkD3PxxWDVdLPkJaxEkkdcHAPyyefn7VS8midY3YiaIlwQ8NsqkydSc+kZ/Zrovhfw+LVGkkBZ39THofYVj0jw6NPVpGCvIrZyBgkfEU1ae6BNmQmVJ6dfb9AKkk1JlsYuKPGsWxFnhmGdp4A/D+1DtN0vyLDzWUguzsSv3m4x/b8qP30AuIoVkbtg54wMDH6V6TywDkl124wemeKzgjubE/xBm3tQucPgKFJzjrx+Zz86+aVqpsLcoZWZfSzLjk5Gcfv2q3xQEysmCcMTt6YA6fTp8aT9Sv1ggVlymF6Hv+Ht0pbxKToPyOKsZtV8ShYGkMgWFOSuMgH3I7nrSRpFzJrXiQzec1vEZch5iAoI9x0oLdX15qjEyOyw57HBcgdBWeO70a50EwGzvV1kS/y5UlBh8v22djVePCorZJkzcno/QdprmsadDGt+9rqWmzYQsiFWUHvjoR++aUfEmhxW4ubm3aUqh8wHjAU9CP0rn/AIT8T32k3smmXEjPaPmN0bkL2yPaus3c1ve+FoJZUWZmgwJC+M4PY0rIuMlXsZjqUWI/206hos8J4ZlJ2k55A5IqVh02WKae8cLhhnj4VKoj0Il2B3sPOsEYDODXrTNNcTZZflRjw8sd5ZSwnkqciicGntA+VIbmo23RZQa0pFhtlPCsR/U2K1blk9A9YzydvB/vWa3Vxt2xrsA69c1rRWYEqeAee36ViRllE0EjsD5e0r3Ax+VDWhfzMbSfp1+tMxiEkIx3GCcf5qkWMckT+sjb1PcUuQ2IGis1kmVSCF7lVOTRiMW1lCN4zKx9KnrWS6vrXTI/5ZMkp9j1+dCbe/e7cNLISATk54x36dK1NmtIZVvtqB87QRwAMfnVsAF2+5gW44zgUKMbPynqJIGBzzWyzjWLBZzkE5BY9cdhXSneg4wSCwjnMRCHa2M7geeK9wPJFMCV2k9Dgc9z8qospzv2s/AHQjKmtRkiil8wEEcZB/fSixRbF5JJGyOMSbpGfeoJIGMAfvOPpXydgWGxV8snJzwvb9/hWqGZWhUhCvAYCsjKjyg+rIPP/inJNPYptNA7xBpLXFnuD52jnav5D4VzO60u41G7SEgLGhzgjHH9zXbTAstmWGDu684zS/BoiyalLHLghweSO3tmtg1yByRfE5ndeDLmOS11WykSQwOshhfgY6Ht3/vRy00jSEfzrfQ724vH5WBoQsKN8ZAcECm1tFe3u9nmcSAEISMHjpn5VLXQLmO5ItpWEZbJQ5wKrkoy3ZHFtao53qn8OpXsZtWtpGN43qeNRhcf1H5/D2xVEetRyaDb2N65jaGNk2nkE9vpXaJprXSNKkf7P6wMOpAOT7fGuJXfh681bXCT/LV2LHA4x7CpcmSD1+FOPHkW/wBMmmssNwEUD/hnODmpWHVI20bXJIwxYKMEVK2ORUdLC7PnhW/ax1kBz6JRtOe3tT8CBnKFT3PaudGEpKrx8FTmnuwuVubSKYMAxHqB96m7HtUa/tTw4OBt7fCtVleNKxwOBwT2z8KG3DO6r91sHvWq3gKozcZB49q0EIyXrRcBhtzz70K1LVHVH/mblHX1d6wXl8NzHdggH40vXWpFo3RWJQkZ7UccbewXkUT7f37SyFmYHJxx3+dENLZwFLHgjC55zS/E4J3E9ew7USt7tFmVDvyPj0o3D0ZGftj1ZyOYT5m3JHGD1q+Dzbe6LyFY0IBC5oDbSXEm3OQBjbxwasvYWuJcpO8Uu3GD900UcK9gyzv0N8M4UF5E9GDggd/nQ83UYnDYbaDwSKxW1z9nthb7yx249RzVI/mCQq7enqPjTowS6EyyN9jvp96LlD5ciMR2JwcVmnLw3O/OMt1J60pWk8sL+Z9wr7HGfhRldWN+htw+JMZU/Edqzjs3lrQ12852sCW55U54rzayqLhgwIAHX4fKsWmXscumCSQFJQNhUnn8a+PJ5M+QTtz1+fxrz53GZ6MalA2314qSHcUG3kccf5qiPxBFHbb3kxxxtbI+nf8AfaqNT3PA0rFWUrjOMH8aV4oDfXywR7ioYbgew+BrpZpVQMcCuwtBK2tXT3Dh/sw/p6bj/ivFvCiCaV8BQTg4pltbS0sLZY+F3ZAUmkrxhqSaLpEsSvulduOaRbk6KNRVi+vhmLV9XlvrliVZsgfCpQ3R/GUeRG/B6VKc4tEymmAwobtW6wupbOTAO6Nuq1nceV0XNUmUg5PFctByVoa1unVkZVBVuQSOtbb7WYFtTlWVujY6D60oWesy2reUVLRN8Pumq9RvHa3c5O3PbgHNUQSkyTJcUU3l7JcTMUJEZbAHesruiru2gkHrnr+NZoZX2gOxIJ64FSdwpBCrgdSR/mrKSI07NBcp61xz1IPAonp4AxIOhYZA9WaEoFZAyruDcYU/nit1sRaxs8cu1iBkDtmuo3kPFu0dxAgX0ICTgnAzQTUtXW31QosjSADGA1X28kaWAYn14Dtgn1e5xS/E6zK0vfzCc+47UcVYLYdivHlZWORnp3pksrS7dBIsZYEdhSnbXkbIvmTxh16AHtT14Z1O0ukKPOAEGSAecU1JC3ZnnQlCpUZ6HjBNZDG9vdxzr0BGeOgroC6FpmpYMVyASOhNB9U8Nx2KShmOR91h0I+Vc8dnKdGcXSo8TmItE/3mXop+VbZmVpVUDIUZBxjIoFpl4N09q5PmR9QPnxRu4d/skM+wDZ6WyMH/ADUWbGmrLcGVp16C8UEVzbeW/fpkVZb+GbBY+FfzGOcrxWXTrnIQoQFAzgnbn26012EwO1mGDwCpGcfh+tQyx0y1ZXQt6x4fMdkrQNIHi9Q3nOa4T411OWfxRcRO5KqAMZ6V+rbyOO4syCwU7fvZ6V+Sv4i2J0/+IGoxCQSBmDgjtkdK2EKlYMslxoWWUxThkJHyqUQs9Pe7IAqU617FUMr7CORiqV+zK2QMGvEOpW7jDECrFeGdwkMbSu3RUG4/lSKH2RoEYlxj4UP1KJ0s2BGFbrijb6HchVabbZIRndMeR/tGT+VBbyQRwujXUbdsEYJ+Q680zGmnYM6aoXopNsp3dM4FXXcjeVvDKvYjqa8TWbbdxkiCn+oHJqpZS6eSx+XYVfaZ5zi4l9nciF1MhzGeMEnANEGk/nbkYuWPTHUUGjePaIZ+nY+1XxTvCuDjAbg55o0LbGaTUHNg8aYRiuCh64+FA3uzCm0HCP39qr807gd3X2r68g8soQDG/DZGaIwH3968ciCGUdOcVu0fWLhckOynocHrXhdCtpiXW8jjHXDZ6V4jt0tiwRwyqeWHeu2YN1h4t1CzlUpcvx7nNN3/AMitdWIiuFZ2IwCe3xrlE1z9ns2n25OcKPjWbS5bye7MvnMVH3hniiUvRh1KyuzLqYlQsfMBTpnA4/Gnnzlm04oASI+csCcVz7wpG08LXBJ2RHAPYmndJkh06V5VwjEITnGfj8qVLY2OizTbgw3Cw79yDnJB/tTtp08cgA9SORj1knP1zg1z3SpkuLlArL6stjcAwGe3HWnWG6jggjUllJ/oI61JNVtlUW3pB6/vVhsy8hOyMbmIXrX5U8XXl1rHirUNSeymiieTgtGQMDgEmv0YPPuZzK7ERjgL0z8TVwto5lxNEsnHIKbqj8/26K/B9ez86aBIDMo461K7/daBodwBLPp1tvU43FAp/wDVSueVP0Z43+nP4v4caNpyiaW4851/plYAfnx/6rHPe2GnBo7WeC2GAxKlXY469MDOO1Kt/qunWXnRG1SWYHAWb1lce4HXv1pen8U6ntEYeMIowqmJRtHy6Z+lU48T7kwJzUdIab69jed2ilkvYmJ3SrGUUfVscZ9qX9S1O3aQebdbiByEO5mPx7UCnuNQvjmaSWUf9x4HyHQVQLSZgcKTj4VUtEspXs1XepiU7YI9q/8AU/qP09qH723bskt75rWNNl2ktkHsKzyu8LbFRUYdTnORR0JcjTFKsq+oBm7GvYLBCj8LQ3MhYOzHNXpcOF5NEhRsB2KADmvW/wBOcZHwqqORGU5BUnv1q3ESqNrADvkda04tTBGSeK+MDLKI0+6vJI969RxjJAZTkcjNeFLRDGcEnJojjd/IEKwzoJUByRnBNFtM0mx1KRBZ6f8AYowQXkaYszc84+FBbRhNMNygljwcU7aPEIispQox9CtjIz8a44NQzRRBbS0UIkOVQDgMPc0SlukgtPOuWVozyUPY4/WleW9nV9yQtvUsBzjdj2rFNcy3tzDEZvWRu2jkAfH/ADQvoJDfZ6oLqfzJkeMuAChGwZ7YOfbmj8erW/Bklk3IdqqW3A/Q8g1z+51FLLT/ALGHTzW4OSGAPzA4rVomp2895BBIxMgA3sffBJFQZtqi7Dp2dStLm4nHm5WWLIGANpFaW1mytlePzf5g5KE4P75pdg1yNJEQSnyyB5eDww+VbNWh0nW7RYryQBhzG+drqcdQRXnNqPZ6FOXQSttYS83AkMB0G3k+/br8KlItzbX2lXHmyyefbHAE+ON2MZO3pn9alFwfoDkjn8r6XaxLHFpizSYyWlOcH8cVkuJIrkECxghIztwOlZP9ZtpOI4ZH+Sk14k1Pbz9ll+qGvbWNL2eO8zfo0LbxhgS3TgAdBXryohwABQx9Z54gYfSqX1hz0jP4USUUA5N9hSUJnHFDr7TVuAXj4cfnWVtTmJOExXk6hdHopH0rbBMUkEkRxIhAHfFfEUHPsBmtMk91KuGUkH4VlKSDcNpFccWAEDOD8KvXAIBOePwrKJXXAYZA7GvjTBicjGetdZxr87BIx26VqguVlO2TrkeqhYnXd174+lefN29DXWcNVrCouSVZWDglSTjB60fs9RQINzFWGd3PGP8A3SBaam0B5BcYwBnpRe11OKTkyhQQRg9a2zhn1DUTMGghGWIyrY4z8fn70Fj1P/TPMZVDXoBLccY79+1ZbnVBJEI4VMjKSDtHtQWf7Ysi3BhkRl/qKnrWPZt0bTqb3AcMfU3U+9GvDmoJa3YklY5CMAwHOcHH7+FJvm7ZMpwOuPatcV/sUZ4PFSzxtlEMiR0dNcQyxyISkcXpIPRs8/TkmvVzqzSP5pUo4RcqDwWA5/HrShbXaPIkYf0v2o159ufQ8pVuCWHOOOn+Kjlh5MujnUUbrDxnqIvyonKW6nG3G7cPjmpQe+tooLYXFpIhIO5xv4x7VK9DHjhGKVHnTyTlK7OyR6RaxLiO3RB8FArxPotrMPVChz8KlSvSogsDXvhCzmztgUf7aCXHgUbSY0H4VKlC4o1NgqfwZdR/dgUj5UPk8M3yf8tn5VKlZxRtsofQ71T/APVaq20O8I5tW/CpUrKNsqfw1dP/AMs34VU/g68f7trJ/wDmpUrOKNtlDeCdUJ9NrIf9tRfAGuyH0WbfXipUrvHE7mzZB/CzxLOQBbxrn/qfFGLT+CWvSHM91bQj4EkipUoliiC5sb/D/wDCKPSpBLcagJWHUKmBTzH4csPJ8toEkX/uAqVKNRS6BbbBF9/Dbw1fgmbTY1JP3k4P5Ut3v8DdGmy1pe3Nv7AgOP8AzUqVzimbbQFm/gffRHNtrETY6b0Kmssn8J/FNuS0Utrc/HfzUqUHiibzZTN/DbxdPHsktrccYz5uKlSpWeGJvkZ//9k=",
+          olive:
+            "data:image/jpeg;base64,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",
+        };
+        function avatarFor(pet) {
+          var img = document.createElement("img");
+          img.className = "av";
+          img.alt = "";
+          img.src = AV[String(pet).toLowerCase()] || "";
+          return img;
+        }
+
+        var ORDERS = [
+          {
+            id: "CHW-48122",
+            pet: "Milo",
+            petFull: "Milo Reyes",
+            species: "Dog, Labrador, 68 lb",
+            customer: "R. Reyes",
+            drug: "Apoquel",
+            generic: "oclacitinib",
+            strength: 16,
+            unit: "mg",
+            qty: 60,
+            refills: 3,
+            state: "WA",
+            onFile: null,
+            age: "6h",
+            tag: "New prescription",
+            clinic: {
+              name: "Cascade Pet Hospital",
+              city: "Bothell, WA",
+              best: "portal",
+              history:
+                "14 past requests, usually answers in about 4 hours, never ignored one",
+              license: "VET-11482",
+            },
+            attempts: [
+              { ch: "portal", t: "+0h", r: "delivered" },
+              { ch: "portal", t: "+4h", r: "reply received" },
+            ],
+            reply:
+              "Approved. Milo Reyes — oclacitinib 16 mg tablets, 1 tab PO q12h x 14d then 1 tab PO once daily. Dispense #60. Refills: 3. Dr. Anita Shah DVM, WA license VET-11482. Signed 11/28/2026.",
+            replyCh: "portal",
+            fb: {
+              prescriber_name: "Dr. Anita Shah DVM",
+              license_number: "VET-11482",
+              license_state: "WA",
+              drug: "oclacitinib",
+              strength: 16,
+              strength_unit: "mg",
+              dose_instructions: "1 tab PO q12h x 14d, then daily",
+              quantity: 60,
+              refills: 3,
+              date_written: "2026-11-28",
+              signature_present: true,
+              missing_fields: [],
+            },
+          },
+
+          {
+            id: "CHW-48131",
+            pet: "Daisy",
+            petFull: "Daisy Whitfield",
+            species: "Dog, Pembroke Welsh Corgi, 26 lb",
+            customer: "S. Whitfield",
+            drug: "Enalapril",
+            generic: "enalapril",
+            strength: 5,
+            unit: "mg",
+            qty: 60,
+            refills: 1,
+            state: "WA",
+            onFile: null,
+            age: "1d 9h",
+            tag: "Reply incomplete",
+            clinic: {
+              name: "Sound View Animal Care",
+              city: "Everett, WA",
+              best: "efax",
+              history:
+                "4 past requests, usually answers in about a day, ignored 1",
+              license: "VET-27650",
+            },
+            attempts: [
+              { ch: "efax", t: "+0h", r: "delivered" },
+              { ch: "efax", t: "+22h", r: "reply received" },
+            ],
+            reply:
+              "Daisy Whitfield - enalapril 5mg, 1 tablet twice daily, #60. ok to fill.",
+            replyCh: "efax",
+            fb: {
+              prescriber_name: null,
+              license_number: null,
+              license_state: null,
+              drug: "enalapril",
+              strength: 5,
+              strength_unit: "mg",
+              dose_instructions: "1 tablet twice daily",
+              quantity: 60,
+              refills: null,
+              date_written: null,
+              signature_present: false,
+              missing_fields: [
+                "prescriber_name",
+                "license_number",
+                "signature_present",
+                "date_written",
+              ],
+            },
+          },
+
+          {
+            id: "CHW-48108",
+            pet: "Tucker",
+            petFull: "Tucker Alvarez",
+            species: "Dog, German Shepherd, 81 lb",
+            customer: "D. Alvarez",
+            drug: "Trazodone",
+            generic: "trazodone",
+            strength: 100,
+            unit: "mg",
+            qty: 30,
+            refills: 0,
+            state: "WA",
+            onFile: null,
+            age: "11h",
+            tag: "Strength conflict",
+            clinic: {
+              name: "Harbor Road Veterinary",
+              city: "Edmonds, WA",
+              best: "portal",
+              history:
+                "6 past requests, usually answers in about 9 hours, never ignored one",
+              license: "VET-30774",
+            },
+            attempts: [
+              { ch: "portal", t: "+0h", r: "delivered" },
+              { ch: "portal", t: "+9h", r: "reply received" },
+            ],
+            reply:
+              "Confirming trazodone for Tucker Alvarez — 50 mg tablets, 1 to 2 tabs PO PRN 90 min before travel, dispense #30, no refills. Dr. L. Pham DVM, WA VET-30774, signed 12/01/2026.",
+            replyCh: "portal",
+            fb: {
+              prescriber_name: "Dr. L. Pham DVM",
+              license_number: "VET-30774",
+              license_state: "WA",
+              drug: "trazodone",
+              strength: 50,
+              strength_unit: "mg",
+              dose_instructions: "1-2 tabs PO PRN before travel",
+              quantity: 30,
+              refills: 0,
+              date_written: "2026-12-01",
+              signature_present: true,
+              missing_fields: [],
+            },
+          },
+
+          {
+            id: "CHW-48095",
+            pet: "Olive",
+            petFull: "Olive Mensah",
+            species: "Cat, Domestic Longhair, 9 lb",
+            customer: "A. Mensah",
+            drug: "Methimazole",
+            generic: "methimazole",
+            strength: 5,
+            unit: "mg",
+            qty: 60,
+            refills: 0,
+            state: "WA",
+            onFile: null,
+            age: "4d 2h",
+            tag: "No reply from clinic",
+            clinic: {
+              name: "Northshore Animal Hospital",
+              city: "Kenmore, WA",
+              best: "efax",
+              history: "3 past requests, ignored 2 of them",
+              license: "VET-41109",
+            },
+            attempts: [
+              { ch: "efax", t: "+0h", r: "delivered, no reply" },
+              { ch: "efax", t: "+24h", r: "delivered, no reply" },
+              { ch: "phone", t: "+48h", r: "voicemail left" },
+              { ch: "email", t: "+72h", r: "delivered, no reply" },
+            ],
+            reply: null,
+            replyCh: null,
+            fb: null,
+          },
+
+          {
+            id: "CHW-48150",
+            pet: "Milo",
+            petFull: "Milo Reyes",
+            species: "Dog, Labrador, 68 lb",
+            customer: "R. Reyes",
+            drug: "Apoquel",
+            generic: "oclacitinib",
+            strength: 16,
+            unit: "mg",
+            qty: 60,
+            refills: 0,
+            state: "WA",
+            age: "2m",
+            tag: "Autoship refill",
+            onFile: {
+              written: "2026-11-28",
+              expires: "2027-11-28",
+              left: 2,
+              total: 3,
+              prescriber: "Dr. Anita Shah DVM",
+              license: "VET-11482",
+              rx: "RX-90441",
+            },
+            clinic: {
+              name: "Cascade Pet Hospital",
+              city: "Bothell, WA",
+              best: "portal",
+              history:
+                "14 past requests, usually answers in about 4 hours, never ignored one",
+              license: "VET-11482",
+            },
+            attempts: [],
+            reply: null,
+            replyCh: null,
+            fb: null,
+          },
+        ];
+
+        var st = {};
+        ORDERS.forEach(function (o) {
+          st[o.id] = {
+            status: "holding",
+            extracted: null,
+            findings: [],
+            decision: null,
+          };
+        });
+        var STATUS = {
+          holding: ["c-idle", "Holding"],
+          running: ["c-info", "Agent working"],
+          ready: ["c-ok", "Ready for pharmacist"],
+          reask: ["c-warn", "Waiting on clinic"],
+          escalated: ["c-crit", "Escalated"],
+          alternate: ["c-info", "Customer contacted"],
+          released: ["c-ok", "Released"],
+          approved: ["c-ok", "Approved"],
+        };
+
+        var sampleFn = null,
+          ready = false,
+          active = null,
+          clock = 0,
+          busy = false;
+
+        function el(t, c, x) {
+          var n = document.createElement(t);
+          if (c) n.className = c;
+          if (x != null) n.textContent = x;
+          return n;
+        }
+        function qs(s) {
+          return document.querySelector(s);
+        }
+        function wait(ms) {
+          return new Promise(function (r) {
+            setTimeout(r, ms);
+          });
+        }
+        function norm(v) {
+          return String(v == null ? "" : v)
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
+        }
+        function pad(s, n) {
+          s = String(s);
+          while (s.length < n) s += " ";
+          return s;
+        }
+        function ts() {
+          clock += 1 + Math.floor(Math.random() * 3);
+          var m = Math.floor(clock / 60),
+            s = clock % 60;
+          return (
+            "00:" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
+          );
+        }
+
+        function renderQueue() {
+          var list = qs("#qlist");
+          list.innerHTML = "";
+          ORDERS.forEach(function (o) {
+            var b = el("button", "ord");
+            b.setAttribute("aria-current", active === o.id ? "true" : "false");
+            b.appendChild(avatarFor(o.pet));
+            var mn = el("div", "main");
+            var r1 = el("div", "r1");
+            r1.appendChild(el("span", "id", o.id));
+            r1.appendChild(el("span", "age", o.age));
+            mn.appendChild(r1);
+            mn.appendChild(
+              el(
+                "div",
+                "r2",
+                o.pet + " · " + o.drug + " " + o.strength + " " + o.unit,
+              ),
+            );
+            mn.appendChild(el("div", "r3", o.clinic.name + " · " + o.tag));
+            var r4 = el("div", "r4");
+            var c = STATUS[st[o.id].status];
+            r4.appendChild(el("span", "chip " + c[0], c[1]));
+            mn.appendChild(r4);
+            b.appendChild(mn);
+            b.addEventListener("click", function () {
+              if (!busy) open(o.id);
+            });
+            list.appendChild(b);
+          });
+        }
+
+        function open(id) {
+          active = id;
+          renderQueue();
+          var o = ORDERS.filter(function (x) {
+            return x.id === id;
+          })[0];
+          var body = qs("#agent-body");
+          body.innerHTML = "";
+
+          var h = el("div", "ahead");
+          var who = el("div", "who");
+          who.appendChild(avatarFor(o.pet));
+          var l = el("div");
+          l.appendChild(
+            el(
+              "h3",
+              null,
+              o.id +
+                " · " +
+                o.pet +
+                " · " +
+                o.drug +
+                " " +
+                o.strength +
+                " " +
+                o.unit,
+            ),
+          );
+          l.appendChild(
+            el(
+              "div",
+              "sub",
+              "Quantity " +
+                o.qty +
+                " · " +
+                o.customer +
+                " · " +
+                o.species +
+                " · " +
+                o.clinic.name,
+            ),
+          );
+          who.appendChild(l);
+          h.appendChild(who);
+          var go = el("button", "btn", "Run agent");
+          h.appendChild(go);
+          body.appendChild(h);
+
+          var log = el("div");
+          log.id = "log";
+          body.appendChild(log);
+          var fin = el("div");
+          fin.id = "fin";
+          body.appendChild(fin);
+
+          var hint = el("div", "blank");
+          hint.appendChild(el("b", null, "Ready"));
+          hint.appendChild(
+            document.createTextNode("Press Run agent to start."),
+          );
+          log.appendChild(hint);
+
+          go.addEventListener("click", function () {
+            if (busy) return;
+            busy = true;
+            go.disabled = true;
+            go.textContent = "Running…";
+            run(o, log, fin)
+              .then(function () {
+                busy = false;
+                go.disabled = false;
+                go.textContent = "Run again";
+              })
+              .catch(function () {
+                busy = false;
+                go.disabled = false;
+                go.textContent = "Run agent";
+              });
+          });
+        }
+
+        function entry(host, o) {
+          var e = el("div", "ent");
+          e.dataset.k = o.k || "tool";
+          e.appendChild(el("div", "ts", ts()));
+          var I = {
+            tool: "Agent",
+            llm: "Agent",
+            rule: "Rules",
+            human: "Human",
+            decide: "Agent",
+          };
+          e.appendChild(el("div", "ic", I[o.k] || "IO"));
+          var m = el("div");
+          var hd = el("div", "hd");
+          hd.appendChild(el("span", "ti", o.title));
+          if (o.chip)
+            hd.appendChild(el("span", "chip " + (o.cls || "c-idle"), o.chip));
+          m.appendChild(hd);
+          if (o.body) m.appendChild(el("div", "bd", o.body));
+          e.appendChild(m);
+          host.appendChild(e);
+          return m;
+        }
+
+        function kv(obj, keys, blanks) {
+          var dl = el("dl", "kv");
+          blanks = blanks || {};
+          keys.forEach(function (k) {
+            var row = el("div");
+            row.appendChild(el("dt", null, k.replace(/_/g, " ")));
+            var v = obj[k],
+              dd;
+            if (
+              v === null ||
+              v === undefined ||
+              v === "" ||
+              (Array.isArray(v) && !v.length)
+            )
+              dd = blanks[k]
+                ? el("dd", null, blanks[k])
+                : el("dd", "null", "not stated");
+            else if (Array.isArray(v)) dd = el("dd", null, v.join(", "));
+            else if (typeof v === "boolean")
+              dd = el("dd", null, v ? "yes" : "no");
+            else dd = el("dd", null, String(v));
+            row.appendChild(dd);
+            dl.appendChild(row);
+          });
+          return dl;
+        }
+
+        function validate(o, ex) {
+          var f = [];
+          if (!ex.prescriber_name)
+            f.push({ lv: "crit", who: "clinic", t: "No prescriber name." });
+          if (!ex.license_number)
+            f.push({
+              lv: "crit",
+              who: "clinic",
+              t: "No license number, cannot check the state registry.",
+            });
+          if (!ex.signature_present)
+            f.push({
+              lv: "crit",
+              who: "clinic",
+              t: "No prescriber signature.",
+            });
+          if (!ex.date_written)
+            f.push({
+              lv: "warn",
+              who: "clinic",
+              t: "No date written, cannot compute the 12-month window.",
+            });
+          if (ex.strength != null && Number(ex.strength) !== Number(o.strength))
+            f.push({
+              lv: "crit",
+              who: "human",
+              t:
+                "Authorized " +
+                ex.strength +
+                " " +
+                (ex.strength_unit || "") +
+                " but the order is for " +
+                o.strength +
+                " " +
+                o.unit +
+                ".",
+            });
+          if (ex.drug && norm(ex.drug) !== norm(o.generic))
+            f.push({
+              lv: "crit",
+              who: "human",
+              t: "Authorized drug does not match the order.",
+            });
+          if (ex.refills == null)
+            f.push({
+              lv: "warn",
+              who: "clinic",
+              t: "Refill count not stated.",
+            });
+          return f;
+        }
+
+        function finish(host, cls, title, text, order, gate) {
+          host.innerHTML = "";
+          var f = el("div", "fin " + cls);
+          f.appendChild(el("h4", null, title));
+          f.appendChild(el("p", null, text));
+          if (gate) {
+            var g = el("div", "gate");
+            g.appendChild(
+              el(
+                "span",
+                "lbl",
+                "Licensed pharmacist decides before anything is dispensed.",
+              ),
+            );
+            var ok = el("button", "btn ok", "Approve");
+            var no = el("button", "btn no", "Reject");
+            ok.addEventListener("click", function () {
+              st[order.id].status = "approved";
+              renderQueue();
+              var d = el("div", "done");
+              d.style.background = "var(--ok-soft)";
+              d.style.color = "var(--ok)";
+              d.textContent =
+                "Approved for dispensing. Released to fulfilment.";
+              g.replaceWith(d);
+            });
+            no.addEventListener("click", function () {
+              var d = el("div", "done");
+              d.style.background = "var(--crit-soft)";
+              d.style.color = "var(--crit)";
+              d.textContent =
+                "Rejected. Returned to the agent to re-contact the clinic.";
+              g.replaceWith(d);
+            });
+            g.appendChild(ok);
+            g.appendChild(no);
+            f.appendChild(g);
+          }
+          host.appendChild(f);
+        }
+
+        async function run(o, log, fin) {
+          log.innerHTML = "";
+          fin.innerHTML = "";
+          clock = 0;
+          st[o.id].status = "running";
+          renderQueue();
+
+          entry(log, {
+            k: "tool",
+            title: "Verification task created",
+            body:
+              "Order " +
+              o.id +
+              " holds a prescription item and cannot ship without veterinary authorization.",
+          });
+          await wait(280);
+
+          var g = entry(log, {
+            k: "tool",
+            title: "Context retrieved",
+            chip: "4 tool calls",
+            cls: "c-idle",
+          });
+          g.appendChild(
+            kv(
+              {
+                pet: o.petFull,
+                ordered: o.drug + " " + o.strength + " " + o.unit,
+                quantity: o.qty,
+                customer_chose: "\u201cChewy contacts my vet\u201d at checkout",
+                clinic: o.clinic.name,
+                clinic_history: o.clinic.history,
+                prescription_on_file: o.onFile
+                  ? o.onFile.left + " of " + o.onFile.total + " refills left"
+                  : null,
+              },
+              [
+                "pet",
+                "ordered",
+                "quantity",
+                "customer_chose",
+                "clinic",
+                "clinic_history",
+                "prescription_on_file",
+              ],
+              { prescription_on_file: "none yet \u2014 this is a first order" },
+            ),
+          );
+          await wait(300);
+
+          if (o.onFile && o.onFile.left > 0) {
+            entry(log, {
+              k: "rule",
+              title: "Checked for an existing prescription",
+              chip: "found",
+              cls: "c-ok",
+              body:
+                "Prescription " +
+                o.onFile.rx +
+                " written " +
+                o.onFile.written +
+                " by " +
+                o.onFile.prescriber +
+                ". Expires " +
+                o.onFile.expires +
+                ". Refills remaining: " +
+                o.onFile.left +
+                " of " +
+                o.onFile.total +
+                ". License confirmed active.",
+            });
+            await wait(300);
+            entry(log, {
+              k: "decide",
+              title: "Routing decision: no clinic contact required",
+              body: "A current authorization covers this fill. No outreach generated.",
+            });
+            await wait(260);
+            entry(log, {
+              k: "human",
+              title: "Routed to pharmacist queue",
+              chip: "required",
+              cls: "c-warn",
+              body: "Queued for the final dispensing check.",
+            });
+            st[o.id].status = "released";
+            renderQueue();
+            finish(
+              fin,
+              "k-ok",
+              "Released with no clinic contact",
+              "The agent found a current prescription with refills left and contacted nobody. " +
+                "Most pharmacy volume is refills, so this is the branch that scales.",
+              o,
+              true,
+            );
+            return;
+          }
+
+          entry(log, {
+            k: "rule",
+            title: "Checked for an existing prescription",
+            chip: "none on file",
+            cls: "c-idle",
+            body:
+              "No current authorization for " +
+              o.generic +
+              ". Veterinary authorization required.",
+          });
+          await wait(280);
+
+          entry(log, {
+            k: "decide",
+            title: "Channel selected: " + CH[o.clinic.best],
+            body:
+              "Chosen from this clinic's own record: " + o.clinic.history + ".",
+          });
+          await wait(280);
+
+          var at = entry(log, {
+            k: "tool",
+            title: "Authorization request sent by " + CH[o.clinic.best],
+            chip: o.reply ? "replied" : "no reply",
+            cls: o.reply ? "c-ok" : "c-crit",
+          });
+          var tb = el("pre");
+          tb.textContent = o.attempts
+            .map(function (a) {
+              return pad(a.t, 7) + pad(CH[a.ch], 14) + a.r;
+            })
+            .join("\n");
+          at.appendChild(tb);
+          await wait(320);
+
+          if (!o.reply) {
+            entry(log, {
+              k: "decide",
+              title: "Routing decision: hold the order open",
+              body: "Every channel on record has been tried. The order is not cancelled.",
+            });
+            await wait(260);
+            var cm = entry(log, {
+              k: "llm",
+              title: "Customer message drafted",
+              chip: ready ? "Claude" : "pre-computed",
+              cls: "c-info",
+            });
+            var cb = el("pre");
+            cb.textContent = "Thinking…";
+            cm.appendChild(cb);
+            await customerMsg(o, cb);
+            st[o.id].status = "alternate";
+            renderQueue();
+            finish(
+              fin,
+              "k-info",
+              "Order held open, customer offered two routes",
+              "No silent cancellation. The customer can get a paper prescription from the vet, or book a " +
+                "Chewy Vet Care visit for same-day filling.",
+              o,
+              false,
+            );
+            return;
+          }
+
+          var ex = entry(log, {
+            k: "llm",
+            title: "Reply received and read",
+            chip: ready ? "Claude" : "pre-computed",
+            cls: "c-info",
+            body:
+              "Arrived by " + CH[o.replyCh] + ". Free text, no fixed format.",
+          });
+          var raw = el("pre");
+          raw.textContent = o.reply;
+          ex.appendChild(raw);
+          var sp = el("div", "bd");
+          sp.appendChild(el("span", "spin"));
+          sp.appendChild(document.createTextNode(" extracting fields…"));
+          ex.appendChild(sp);
+          var extracted = await extract(o);
+          sp.remove();
+          st[o.id].extracted = extracted;
+          ex.appendChild(
+            kv(extracted, [
+              "prescriber_name",
+              "license_number",
+              "drug",
+              "strength",
+              "dose_instructions",
+              "quantity",
+              "refills",
+              "date_written",
+              "signature_present",
+            ]),
+          );
+          await wait(320);
+
+          var findings = validate(o, extracted);
+          st[o.id].findings = findings;
+          var v = entry(log, {
+            k: "rule",
+            title: "Validation rules run",
+            chip: findings.length
+              ? findings.length + " finding" + (findings.length > 1 ? "s" : "")
+              : "all passed",
+            cls: findings.some(function (f) {
+              return f.lv === "crit";
+            })
+              ? "c-crit"
+              : findings.length
+                ? "c-warn"
+                : "c-ok",
+            body: "Deterministic code, not model judgement.",
+          });
+          if (findings.length) {
+            var ul = el("ul", "find");
+            findings.forEach(function (f) {
+              var li = el("li");
+              li.appendChild(
+                el(
+                  "span",
+                  "chip " + (f.lv === "crit" ? "c-crit" : "c-warn"),
+                  f.lv === "crit" ? "blocking" : "check",
+                ),
+              );
+              li.appendChild(el("span", null, f.t));
+              ul.appendChild(li);
+            });
+            v.appendChild(ul);
+          }
+          await wait(320);
+
+          var conflict = findings.some(function (f) {
+            return f.lv === "crit" && f.who === "human";
+          });
+          var missing = findings.some(function (f) {
+            return f.lv === "crit" && f.who === "clinic";
+          });
+
+          if (conflict) {
+            var e2 = entry(log, {
+              k: "decide",
+              title: "Hard stop: escalated to pharmacist",
+              chip: "conflict",
+              cls: "c-crit",
+              body:
+                "The authorization is complete and signed but conflicts with the order. The agent will not " +
+                "reconcile it and will not dispense either value.",
+            });
+            var cmp = el("pre");
+            cmp.textContent =
+              "CUSTOMER ORDERED   " +
+              o.drug +
+              " " +
+              o.strength +
+              " " +
+              o.unit +
+              ", qty " +
+              o.qty +
+              "\n" +
+              "VET AUTHORIZED     " +
+              extracted.drug +
+              " " +
+              extracted.strength +
+              " " +
+              (extracted.strength_unit || "") +
+              ", qty " +
+              extracted.quantity;
+            e2.appendChild(cmp);
+            st[o.id].status = "escalated";
+            renderQueue();
+            finish(
+              fin,
+              "k-crit",
+              "Escalated — the vet authorized a different strength",
+              "The order says 100 mg, the vet authorized 50 mg. A system tuned for throughput might have shipped " +
+                "one of them. Either would be a dispensing error, so a human decides.",
+              o,
+              true,
+            );
+            return;
+          }
+
+          if (missing) {
+            var miss = findings
+              .filter(function (f) {
+                return f.lv === "crit" && f.who === "clinic";
+              })
+              .map(function (f) {
+                return f.t;
+              });
+            var r = entry(log, {
+              k: "llm",
+              title: "Follow-up drafted to the clinic",
+              chip: ready ? "Claude" : "pre-computed",
+              cls: "c-info",
+              body: "Asks only for the missing fields.",
+            });
+            var rb = el("pre");
+            rb.textContent = "Thinking…";
+            r.appendChild(rb);
+            await reaskMsg(o, miss, rb);
+            st[o.id].status = "reask";
+            renderQueue();
+            finish(
+              fin,
+              "k-warn",
+              "Waiting on the clinic for three named fields",
+              "The agent did not pass an incomplete authorization through, and it did not ask the clinic to start " +
+                "over. Naming what is missing is the difference between a one-hour round trip and another two days.",
+              o,
+              false,
+            );
+            return;
+          }
+
+          entry(log, {
+            k: "decide",
+            title: "Routing decision: packet to pharmacist",
+            body: "The authorization matches the order on every field.",
+          });
+          await wait(250);
+          entry(log, {
+            k: "human",
+            title: "Routed to pharmacist queue",
+            chip: "routine",
+            cls: "c-warn",
+            body: "A licensed pharmacist approves before anything is dispensed.",
+          });
+          st[o.id].status = "ready";
+          renderQueue();
+          finish(
+            fin,
+            "k-ok",
+            "Verified and ready for a routine pharmacist check",
+            "Intake to a validated packet with nobody chasing a fax. The pharmacist clears this in under a minute.",
+            o,
+            true,
+          );
+        }
+
+        /* ---- Claude ---- */
+        async function extract(o) {
+          if (!ready) {
+            await wait(600);
+            return o.fb;
+          }
+          var p =
+            "You are extracting structured data from a veterinary prescription authorization that a clinic " +
+            "sent back to an online pet pharmacy. The text may be a portal message, a transcribed fax, or a quick " +
+            "email. It is often abbreviated or incomplete.\n\nClinic reply:\n---\n" +
+            o.reply +
+            "\n---\n\n" +
+            "The order being verified: " +
+            o.petFull +
+            ", " +
+            o.generic +
+            " " +
+            o.strength +
+            " " +
+            o.unit +
+            ", quantity " +
+            o.qty +
+            ", dispensing state " +
+            o.state +
+            ".\n\nReply with only a JSON object with exactly these keys:\n" +
+            '{"prescriber_name":string|null,"license_number":string|null,"license_state":string|null,' +
+            '"drug":string|null,"strength":number|null,"strength_unit":string|null,' +
+            '"dose_instructions":string|null,"quantity":number|null,"refills":number|null,' +
+            '"date_written":string|null,"signature_present":boolean,"missing_fields":string[]}\n\n' +
+            "Rules: date_written as YYYY-MM-DD if determinable, else null. strength is the numeric value only. " +
+            "signature_present is true only if the text indicates a signature or explicit signed-by. " +
+            "Never guess a value the text does not support — use null. An invented license number or dose " +
+            "is far worse than a null.";
+          try {
+            var r = await sampleFn.json(p, {
+              modelTier: "quick",
+              cache: { gcTime: 86400000 },
+            });
+            if (!r || typeof r !== "object") return o.fb;
+            if (!Array.isArray(r.missing_fields)) r.missing_fields = [];
+            return r;
+          } catch (e) {
+            ready = false;
+            return o.fb;
+          }
+        }
+
+        async function reaskMsg(o, missing, box) {
+          var fb =
+            "Subject: Incomplete authorization — " +
+            o.petFull +
+            ", " +
+            o.drug +
+            " (order " +
+            o.id +
+            ")\n\n" +
+            "Dear " +
+            o.clinic.name +
+            ",\n\nThank you for authorizing " +
+            o.generic +
+            " " +
+            o.strength +
+            " " +
+            o.unit +
+            " for " +
+            o.petFull +
+            ". We have the drug, strength and dose instructions and do not need those again.\n\n" +
+            "To dispense we still need:\n  1. Prescribing veterinarian's name\n  2. State license number\n" +
+            "  3. Signature and date\n\nA reply with those three items is enough.\n\nChewy Pharmacy · " +
+            o.id;
+          if (!ready) {
+            await wait(600);
+            box.textContent = fb;
+            return;
+          }
+          var p =
+            "Write a short follow-up from an online pet pharmacy to a veterinary clinic that sent back an " +
+            "incomplete prescription authorization.\n\nOrder " +
+            o.id +
+            ", pet " +
+            o.petFull +
+            ", drug authorized " +
+            o.generic +
+            " " +
+            o.strength +
+            " " +
+            o.unit +
+            ". Clinic: " +
+            o.clinic.name +
+            ".\n\nMissing:\n- " +
+            missing.join("\n- ") +
+            "\n\nRequirements: open with a subject line. Thank them for what they sent and say explicitly that " +
+            "those parts do not need resending. List only the missing items as a short numbered list. Say a plain " +
+            "reply is enough, no new form. Under 110 words. Clinical staff read this between appointments, so be " +
+            "direct and warm, not corporate. Output the message only.";
+          try {
+            await sampleFn(p, {
+              modelTier: "quick",
+              cache: { gcTime: 86400000 },
+              onText: function (u) {
+                box.textContent = u.text;
+              },
+            });
+          } catch (e) {
+            ready = false;
+            box.textContent = fb;
+          }
+        }
+
+        async function customerMsg(o, box) {
+          var fb =
+            "Hi " +
+            o.customer +
+            ",\n\nWe have tried " +
+            o.clinic.name +
+            " four times over four days about " +
+            o.pet +
+            "'s " +
+            o.drug +
+            " and have not heard back. Your order is still open and has not been cancelled.\n\n" +
+            "Two things will get " +
+            o.pet +
+            " sorted faster:\n  1. Ask the clinic for a paper prescription and post " +
+            "the original to us. We cover overnight postage and ship within a day of it arriving.\n" +
+            "  2. Book at a Chewy Vet Care clinic and we can fill it same day.\n\nWe will keep trying the clinic.";
+          if (!ready) {
+            await wait(600);
+            box.textContent = fb;
+            return;
+          }
+          var p =
+            "Write a short honest message from an online pet pharmacy to a customer whose prescription order " +
+            "is stuck because the veterinary clinic has not responded.\n\nCustomer " +
+            o.customer +
+            ", pet " +
+            o.pet +
+            " (" +
+            o.species +
+            "), medication " +
+            o.drug +
+            " " +
+            o.strength +
+            " " +
+            o.unit +
+            ". Clinic: " +
+            o.clinic.name +
+            ". We tried e-fax twice, phoned once and emailed once over four days.\n\nRequirements: say plainly the " +
+            "clinic has not replied and the order is still open, not cancelled. Give exactly two options: ask the " +
+            "clinic for a paper prescription and post the original to us (we pay overnight postage, ships within a " +
+            "day of arrival), or book at a Chewy Vet Care clinic for same-day filling. Say we keep trying meanwhile. " +
+            "Under 110 words. Plain and warm, no corporate apology language, no blaming the vet. Output the message only.";
+          try {
+            await sampleFn(p, {
+              modelTier: "quick",
+              cache: { gcTime: 86400000 },
+              onText: function (u) {
+                box.textContent = u.text;
+              },
+            });
+          } catch (e) {
+            ready = false;
+            box.textContent = fb;
+          }
+        }
+
+        renderQueue();
+        qs("#qn").textContent = String(ORDERS.length);
+
+        (async function () {
+          try {
+            if (window.claude && window.claude.use) {
+              var fn = await window.claude.use("sample");
+              if (fn) {
+                sampleFn = fn;
+                ready = true;
+              }
+            }
+          } catch (e) {}
+        })();
+      })();
+    </script>
+  </body>
+</html>
